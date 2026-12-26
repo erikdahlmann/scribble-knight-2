@@ -101,11 +101,15 @@ body.mobil #touch { display: block; position: fixed; inset: 0; z-index: 10; }
   background: rgba(255,244,226,.42); color: #1b1626; font-size: 30px; }
 .knopf.druck { background: rgba(255,216,79,.75); transform: scale(.94); }
 .knopf.weg, #touch:not(.spiel) .pad { display: none; }
-/* links: laufen, ducken, gleiten */
-#knopf-links { left: max(16px, env(safe-area-inset-left)); bottom: 22px; width: 84px; height: 84px; }
-#knopf-rechts { left: max(112px, calc(env(safe-area-inset-left) + 96px)); bottom: 22px; width: 84px; height: 84px; }
-#knopf-duck { left: max(70px, calc(env(safe-area-inset-left) + 54px)); bottom: 118px; width: 66px; height: 58px; font-size: 24px; }
-#knopf-segel { left: max(150px, calc(env(safe-area-inset-left) + 134px)); bottom: 118px; width: 74px; height: 58px; font-size: 16px; }
+/* links: ein Feld für einen Daumen. Oben laufen, unten ducken, in den Ecken beides zusammen */
+#kreuz { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: 14px; width: 196px; height: 150px; }
+#knopf-links { left: 0; top: 0; width: 94px; height: 86px; }
+#knopf-rechts { right: 0; top: 0; width: 94px; height: 86px; }
+#knopf-duck { left: 0; right: 0; bottom: 0; height: 58px; overflow: hidden; }
+#knopf-duck i { flex: 1; height: 100%; display: flex; align-items: center; justify-content: center; }
+#knopf-duck i::before { content: ''; width: 24px; height: 28px; background: #1b1626; clip-path: polygon(34% 0, 66% 0, 66% 48%, 100% 48%, 50% 100%, 0 48%, 34% 48%); }
+#knopf-duck i:first-child::before { transform: rotate(45deg); } #knopf-duck i:last-child::before { transform: rotate(-45deg); }
+#knopf-duck i.druck { background: rgba(255,216,79,.8); }
 /* rechts: springen, zuschlagen, sprinten */
 #knopf-sprung { right: max(18px, env(safe-area-inset-right)); bottom: 26px; width: 92px; height: 92px; font-size: 34px; }
 #knopf-x { right: max(124px, calc(env(safe-area-inset-right) + 106px)); bottom: 18px; width: 74px; height: 74px; font-size: 32px; }
@@ -124,7 +128,7 @@ body.mobil #touch { display: block; position: fixed; inset: 0; z-index: 10; }
 #bart b { display: none; position: absolute; left: calc(100% + var(--p) * 4); top: calc(var(--p) * -3); }
 #bart.voll i { animation: puls .4s steps(2) infinite; } #bart.voll b { display: block; color: #ffb347; }
 body.mobil #bart b { display: none !important; }
-#knopf-bart { right: max(116px, calc(env(safe-area-inset-right) + 98px)); bottom: 132px; width: 70px; height: 58px; font-size: 18px; }
+#knopf-bart { right: max(126px, calc(env(safe-area-inset-right) + 108px)); bottom: 158px; width: 70px; height: 58px; font-size: 18px; }
 
 </style>
 </head>
@@ -145,10 +149,10 @@ body.mobil #bart b { display: none !important; }
   <div id="start"></div>
 </div>
 <div id="touch">
-  <div class="knopf pad" id="knopf-links" data-key="left">◀</div>
-  <div class="knopf pad" id="knopf-rechts" data-key="right">▶</div>
-  <div class="knopf pad" id="knopf-duck" data-key="down">▼</div>
-  <div class="knopf pad" id="knopf-segel" data-key="glide">Segel</div>
+  <div class="pad" id="kreuz">
+    <div class="knopf" id="knopf-links">◀</div><div class="knopf" id="knopf-rechts">▶</div>
+    <div class="knopf" id="knopf-duck"><i></i><i></i><i></i></div>
+  </div>
   <div class="knopf pad" id="knopf-sprung" data-key="jump">▲</div>
   <div class="knopf pad" id="knopf-x" data-key="attack">X</div>
   <div class="knopf pad" id="knopf-sprint" data-key="dash">»</div>
@@ -2222,9 +2226,16 @@ function moveY(d) {
   }
 }
 
+// Handy: Wer gegen einen niedrigen Durchgang läuft, duckt sich nach kurzem Anstoßen von selbst.
+function niedrigVoraus(dir) {
+  const x = P.x - PH.W / 2 + dir * 4, zu = touchHilfe() && dir !== 0 && P.onG && P.state === 'normal' && boxSolid(x, P.y - PH.H, PH.W, PH.H) && !boxSolid(x, P.y - PH.HC, PH.W, PH.HC);
+  P.anstoss = zu ? (P.anstoss || 0) + 1 : 0; return P.anstoss > 7;
+}
+
 function playerUpdate() {
-  const L = Input.down.left, R = Input.down.right, D = Input.down.down, U = Input.down.jump, G = Input.down.glide;
-  let dir = (R ? 1 : 0) - (L ? 1 : 0);
+  const L = Input.down.left, R = Input.down.right, U = Input.down.jump, G = Input.down.glide;
+  let D = Input.down.down, dir = (R ? 1 : 0) - (L ? 1 : 0);
+  if (niedrigVoraus(dir)) D = true;
   P.animT++;
   if (P.landSq > 0.05) P.landSq *= 0.78; else P.landSq = 0;
   if (P.stretch > 0) P.stretch--;
@@ -6986,7 +6997,7 @@ const ABIL_NAMES = { double: 'Doppelsprung', grab: 'Festhalten', glide: 'Segel',
 const TOASTS = {
   double: 'Feder gefunden: Doppelsprung! In der Luft noch einmal ↑.',
   grab: 'Handschuhe gefunden: Im Sprung zur Wand drücken, dann hältst du dich fest.',
-  glide: 'Segel gefunden: In der Luft ↑ drücken und halten (Handy: Segel).',
+  glide: 'Segel gefunden: In der Luft ↑ drücken und halten (Handy: ▲).',
   knife: 'Messer gefunden! Kurz drücken sticht. Lange halten zielt, loslassen wirft.',
   sword: 'Ein Schwert! Weiter Schwung, doppelter Schaden. Q wechselt die Waffe.',
   hammer: 'Ein Riesenhammer! Vor rissigen Mauern nimmst du ihn von selbst.',
@@ -6996,6 +7007,13 @@ const TOASTS = {
 const LEVEL_ORDER = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];   // Level 1 bis 15; das Übungsgebiet (Nr. 15) steht außerhalb
 const UEBUNG = 15;
 let zifferPuffer = '', zifferUhr = 0;
+
+// Tipps fürs Handy: Pfeiltasten werden zu Knöpfen, Ducken geht mit dem linken Daumen
+function handyText(s) {
+  return s.replace('↓ ducken, aus dem Lauf rutschen.', 'Linken Daumen nach unten schieben. Aus dem Lauf rutscht er hinein.')
+    .replace('↓ ducken. Aus dem Lauf ↓ drücken: rutschen.', 'Linken Daumen nach unten schieben: ducken. Aus dem Lauf: rutschen.')
+    .replace(/← →/g, '◀ ▶').replace(/↑/g, '▲').replace(/↓/g, '▼');
+}
 
 function fit() {
   // größtes 16:9-Bild, das ins Fenster passt; gezeichnet wird klein, vergrößert erst am Schluss (bild.js)
@@ -7038,6 +7056,7 @@ function updateHud() {
     for (const [x, h] of list) if (tx >= x) hint = h;
   }
   if (Boss && Boss.kind === 'drache' && Boss.dead) hint = '';
+  if (hint && MOBIL) hint = handyText(hint);
   if ($('hinweis').textContent !== hint) $('hinweis').textContent = hint;
   $('hinweis').style.display = hint ? '' : 'none';
   if (Game.debug) {
@@ -7054,7 +7073,7 @@ function overlay(html, titel) {
 function showTitle() {
   Game.mode = 'title'; Game.hideKnight = false; Prinz.on = false; Story.talk = null; Story.nach = null; Game.camLock = null; Level.lockIn = false; $('boss').classList.remove('an'); document.body.classList.remove('boss');
   const kopf = `<h1>Scribble Knight 2<small>Der Ritter hat jetzt Farbe. Die Prinzessin hat immer noch keine Lust.</small></h1>`;
-  const tasten = typeof Daumen !== 'undefined' && Daumen.on ? `<p>Links: ◀ ▶ laufen · ▼ ducken · Segel gleiten</p><p>Rechts: ▲ springen · X zuschlagen · » sprinten · In der Luft ▼ + X: Sprungstich</p>
+  const tasten = typeof Daumen !== 'undefined' && Daumen.on ? `<p>Linker Daumen: ◀ ▶ laufen · nach unten rutschen: ducken</p><p>Rechter Daumen: ▲ springen · X zuschlagen · » sprinten · In der Luft ▼ + X: Sprungstich</p>
     <p class="klein">Tippen: Los geht’s</p>` : `<p>← → laufen · ↑ springen · ↓ ducken · Leertaste zuschlagen · in der Luft ↓ + Leertaste: Sprungstich</p>
     <p class="klein">Enter: Los geht’s</p><p class="leise">Zahl tippen (2 bis 15): gleich zu diesem Level · U: Übungsgebiet</p>`;
   overlay(kopf + `<div>${listeHtml(null, 3)}${tasten}${typeof Daumen !== 'undefined' && Daumen.on ? '<p class="leise"><a href="https://dm-pkg.de/impressum.html">Impressum</a> · <a href="https://dm-pkg.de/datenschutz.html">Datenschutz</a></p>' : ''}</div>`, true);
@@ -7356,16 +7375,16 @@ Promise.all([...Object.values(BG_IMAGES), ...Object.values(FIG_IMG), ...Object.v
 
 // ---------- Handy und Tablet: Knöpfe und Vollbild ----------
 // Erkennung: grober Zeiger (Finger) oder Handy-Kennung; ?touch erzwingt die Steuerung zum Testen.
-// Links: ◀ ▶ laufen, ▼ ducken, Segel gleiten. Rechts: ▲ springen, X zuschlagen, » sprinten.
-// Jeder Finger zählt für den Knopf, auf dem er gerade liegt: man kann von ◀ nach ▶ rutschen
-// und mehrere Knöpfe gleichzeitig halten.
+// Links: ein Steuerfeld für einen Daumen. Oben ◀ ▶ laufen, unten ▼ ducken, in den Ecken ducken und laufen zugleich.
+// Der Daumen darf vom Feld abrutschen: solange er aufliegt, zählt die Richtung. Rechts: ▲ springen (halten: gleiten), X zuschlagen, » sprinten.
+// Rechts zählt jeder Finger für den Knopf, auf dem er gerade liegt; mehrere Knöpfe gehen gleichzeitig.
 const MOBIL = /[?&]touch/.test(location.search) ||
   matchMedia('(pointer: coarse)').matches ||
   /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
   (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
 
 var Daumen = { on: MOBIL, finger: {}, held: {} };
-const PAD_KEYS = ['left', 'right', 'down', 'glide', 'jump', 'attack', 'dash', 'bart'];
+const PAD_KEYS = ['left', 'right', 'down', 'jump', 'attack', 'dash', 'bart'];
 
 function touchSet(k, v) {
   if (v && !Input.down[k]) Input.pressed[k] = true;
@@ -7376,9 +7395,25 @@ if (MOBIL) {
   document.body.classList.add('mobil');
   const el = $('touch');
   const keyAt = (x, y) => { const n = document.elementFromPoint(x, y); const b = n && n.closest('[data-key]'); return b && !b.classList.contains('weg') ? b.dataset.key : null; };
+  // Steuerfeld: Lage des Daumens -> Tasten. Zwischen Laufen und Ducken liegt ein Spielraum, damit nichts flattert.
+  const KREUZ = { rand: 26, spiel: 9 };
+  const kreuz = $('kreuz'), felder = $('knopf-duck').children;
+  function aufKreuz(x, y) { const r = kreuz.getBoundingClientRect(); return r.width > 0 && x < r.right + KREUZ.rand && y > r.top - KREUZ.rand; }
+  function kreuzTasten(x, y, alt) {
+    const r = kreuz.getBoundingClientRect(), d = $('knopf-duck').getBoundingClientRect(), duck = y > d.top - 4 + (alt && alt.includes('down') ? -KREUZ.spiel : KREUZ.spiel), q = (x - r.left) / r.width;
+    if (duck) return q < 0.36 ? ['down', 'left'] : q > 0.64 ? ['down', 'right'] : ['down'];
+    return [q < 0.5 ? 'left' : 'right'];
+  }
+  function lage(t, neu) {
+    const alt = Daumen.finger[t.identifier];
+    if (neu ? aufKreuz(t.clientX, t.clientY) : Array.isArray(alt)) return kreuzTasten(t.clientX, t.clientY, alt);
+    return keyAt(t.clientX, t.clientY);
+  }
   function sync() {
     const want = {};
-    for (const id in Daumen.finger) { const k = Daumen.finger[id]; if (k) want[k] = true; }
+    for (const id in Daumen.finger) { const k = Daumen.finger[id]; if (Array.isArray(k)) for (const q of k) want[q] = true; else if (k) want[k] = true; }
+    $('knopf-links').classList.toggle('druck', !!want.left && !want.down); $('knopf-rechts').classList.toggle('druck', !!want.right && !want.down);
+    [want.left, !want.left && !want.right, want.right].forEach((v, i) => felder[i].classList.toggle('druck', !!want.down && !!v));
     for (const k of PAD_KEYS) {
       const on = !!want[k];
       if (on !== !!Daumen.held[k]) { Daumen.held[k] = on; touchSet(k, on); }
@@ -7402,13 +7437,13 @@ if (MOBIL) {
         if (a) { location.href = a.href; continue; }
         keyHooks.forEach(f => f('Enter')); continue;
       }
-      Daumen.finger[t.identifier] = keyAt(t.clientX, t.clientY);
+      Daumen.finger[t.identifier] = lage(t, true);
     }
     sync();
     e.preventDefault();
   }, { passive: false });
   el.addEventListener('touchmove', e => {
-    for (const t of e.changedTouches) if (t.identifier in Daumen.finger) Daumen.finger[t.identifier] = keyAt(t.clientX, t.clientY);
+    for (const t of e.changedTouches) if (t.identifier in Daumen.finger) Daumen.finger[t.identifier] = lage(t, false);
     sync();
     e.preventDefault();
   }, { passive: false });
@@ -7426,7 +7461,6 @@ if (MOBIL) {
   setInterval(() => {
     const play = Game.mode === 'play';
     $('knopf-q').classList.toggle('weg', !(play && WEAPON_ORDER.filter(w => Abil[w]).length > 1));
-    $('knopf-segel').classList.toggle('weg', !(play && Abil.glide));
     $('knopf-sprint').classList.toggle('weg', !(play && Abil.dash));
     $('knopf-bart').classList.toggle('weg', !(play && P.wut >= 100));
     $('knopf-x').classList.toggle('weg', play && !hasWeapon());
