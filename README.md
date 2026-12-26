@@ -4,6 +4,6 @@ Ein Jump and Run im Browser im Stil alter 16-Bit-Spiele. Ein kleiner Blechritter
 
 Spielen: https://dm-pkg.de/scribble-knight-2/
 
-Tasten: ← → laufen, ↑ springen, ↓ ducken, Leertaste zuschlagen, Q Waffe wechseln, Umschalt sprinten. In der Luft ↓ und Leertaste: Sprungstich nach unten. Auf Handy und Tablet erscheinen Knöpfe.
+Tasten: ← → laufen, ↑ springen, ↓ ducken, Leertaste zuschlagen, Q Waffe wechseln, Umschalt sprinten. In der Luft ↓ und Leertaste: Sprungstich nach unten. Drei Schläge hintereinander ergeben einen Dreierschlag. Wer genau im letzten Moment zuschlägt, wehrt den Treffer ab. Ist der Bart voll, startet F den Bartwirbel. Auf Handy und Tablet erscheinen Knöpfe.
 
 Die Bilder hat ChatGPT gemalt, Spiel und Musik sind mit Claude entstanden. Die erste Fassung im Bleistift-Look: https://dm-pkg.de/scribble-knight/
